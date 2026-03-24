@@ -410,3 +410,17 @@ vendors
 gl_accounts (reference)
 journal_entries → journal_entry_lines
 ```
+
+## Multi-Tenancy Design
+
+To extend this system for multiple tenants (companies) with isolated data, policies, and GL configurations:
+
+**Data isolation:** Add a `tenant_id` column to every table (`invoices`, `vendors`, `purchase_orders`, `gl_accounts`, `corrections`, etc.) and enforce it at the query layer via a middleware that injects the tenant context into every Drizzle query. Migrate from a single SQLite file to Postgres with row-level security (RLS) policies — each tenant's rows are invisible to others at the database layer, not just the application layer.
+
+**Per-tenant GL configuration:** The `gl_accounts` table becomes tenant-scoped. Each tenant can have a different Chart of Accounts with different codes, categories, and amortization mappings. The SOP rule engine reads from the tenant's GL config at runtime rather than a shared static table.
+
+**Per-tenant approval policies:** Approval thresholds and department overrides (currently hardcoded in `approvalRouting.ts`) move to a `approval_policies` table keyed by `tenant_id`. Tenants can configure their own dollar thresholds and department rules via an admin UI.
+
+**Per-tenant LoRA adapters:** Each tenant's correction data trains a separate LoRA adapter. Modal stores adapters in per-tenant paths on the volume (`/model-weights/{tenant_id}/lora-adapter`). The inference endpoint accepts a `tenant_id` parameter and loads the correct adapter at request time (or maintains a small in-memory cache of loaded adapters for active tenants).
+
+**Scaling:** At thousands of tenants, switch from per-tenant adapters to a shared base model with tenant-specific few-shot examples injected into the prompt (retrieval-augmented classification). This avoids the memory and cold-start cost of loading per-tenant adapters while still personalizing classification.
