@@ -14,7 +14,7 @@ def fine_tune():
     import os
     import torch
     from pathlib import Path
-    from transformers import AutoTokenizer, AutoModelForCausalLM, BitsAndBytesConfig, TrainingArguments
+    from transformers import AutoTokenizer, AutoModelForCausalLM, BitsAndBytesConfig
     from peft import LoraConfig, get_peft_model, TaskType
     from torch.utils.data import Dataset, DataLoader
 
@@ -41,18 +41,42 @@ def fine_tune():
     data_path = Path("/training_data.jsonl")
     examples = [json.loads(l) for l in data_path.read_text().strip().splitlines()]
 
+    SYSTEM_MSG = (
+        "You are an AP automation agent. Classify the invoice line item to the correct GL account and treatment.\n"
+        'Respond ONLY with valid JSON: {"gl_account": "XXXX", "treatment": "expense|prepaid|capitalize|accrual", "confidence": 0.0-1.0}'
+    )
+
     class GLDataset(Dataset):
         def __init__(self, examples, tokenizer, max_len=256):
             self.data = []
             for ex in examples:
                 inp = ex["input"]
                 out = ex["output"]
-                prompt = (
-                    f"Description: {inp['description']}\nAmount: ${inp['amount']:,.2f}\n"
-                    f"Output: {json.dumps(out)}"
+                # Build prompt using the same Llama 3 Instruct chat template as inference.py
+                user_parts = [f"Description: {inp['description']}", f"Amount: ${inp['amount']:,.2f}"]
+                if inp.get("unit_cost"):
+                    user_parts.append(f"Unit cost: ${inp['unit_cost']:,.2f}")
+                if inp.get("service_period_start") and inp.get("service_period_end"):
+                    user_parts.append(f"Service period: {inp['service_period_start']} to {inp['service_period_end']}")
+                if inp.get("department"):
+                    user_parts.append(f"Department: {inp['department']}")
+                assistant_output = json.dumps(out)
+                prompt_prefix = (
+                    "<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n"
+                    + SYSTEM_MSG
+                    + "\n<|eot_id|><|start_header_id|>user<|end_header_id|>\n"
+                    + "\n".join(user_parts)
+                    + "\n<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n"
                 )
-                tokens = tokenizer(prompt, truncation=True, max_length=max_len, padding="max_length", return_tensors="pt")
-                self.data.append({k: v.squeeze() for k, v in tokens.items()})
+                full_prompt = prompt_prefix + assistant_output + "<|eot_id|>"
+                tokens = tokenizer(full_prompt, truncation=True, max_length=max_len, padding="max_length", return_tensors="pt")
+                input_ids = tokens["input_ids"].squeeze()
+                attention_mask = tokens["attention_mask"].squeeze()
+                # Mask prompt tokens in labels so loss is only on the assistant output
+                prefix_ids = tokenizer(prompt_prefix, add_special_tokens=False)["input_ids"]
+                labels = input_ids.clone()
+                labels[:len(prefix_ids)] = -100
+                self.data.append({"input_ids": input_ids, "attention_mask": attention_mask, "labels": labels})
 
         def __len__(self): return len(self.data)
         def __getitem__(self, i): return self.data[i]
@@ -69,7 +93,8 @@ def fine_tune():
             optimizer.zero_grad()
             input_ids = batch["input_ids"].to(model.device)
             attention_mask = batch["attention_mask"].to(model.device)
-            outputs = model(input_ids=input_ids, attention_mask=attention_mask, labels=input_ids)
+            labels = batch["labels"].to(model.device)
+            outputs = model(input_ids=input_ids, attention_mask=attention_mask, labels=labels)
             outputs.loss.backward()
             optimizer.step()
             total_loss += outputs.loss.item()

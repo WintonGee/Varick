@@ -67,8 +67,9 @@ for gl_code, treatment, templates in CHART_OF_ACCOUNTS:
                         "description": description,
                         "amount": amount,
                         "unit_cost": amount if gl_code in ("1500", "5110") else None,
-                        "service_period_months": random.randint(2, 24) if treatment == "prepaid" else None,
-                        "service_before_invoice": treatment == "accrual",
+                        "service_period_start": f"2026-{random.randint(1,12):02d}-01" if treatment == "prepaid" else None,
+                        "service_period_end": f"2027-{random.randint(1,12):02d}-01" if treatment == "prepaid" else None,
+                        "department": random.choice(["Engineering", "Marketing", "Legal", "Operations", "Finance"]),
                     },
                     "output": {
                         "gl_account": gl_code,

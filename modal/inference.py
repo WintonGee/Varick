@@ -59,7 +59,6 @@ class Classifier:
                 **inputs,
                 max_new_tokens=64,
                 do_sample=False,       # greedy — maximally consistent
-                temperature=1.0,
                 pad_token_id=self.tokenizer.eos_token_id,
             )
 
