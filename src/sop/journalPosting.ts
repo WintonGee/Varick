@@ -30,7 +30,7 @@ export function verifyLineItemSum(
 ): { valid: boolean; flag: 'line_items_do_not_sum' | null } {
   const sum = lineAmounts.reduce((a, b) => a + b, 0)
   const diff = Math.abs(sum - invoiceTotal)
-  if (diff > 0.015) {
+  if (diff > 0.01) {
     return { valid: false, flag: 'line_items_do_not_sum' }
   }
   return { valid: true, flag: null }
