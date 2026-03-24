@@ -17,5 +17,8 @@ export async function runSeed() {
 
 // Run directly if called as a script
 if (require.main === module) {
-  runSeed().catch(console.error)
+  runSeed().catch((err) => {
+    console.error(err)
+    process.exit(1)
+  })
 }

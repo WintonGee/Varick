@@ -40,7 +40,7 @@ export function buildJournalEntry(
     journal_entry_id: randomUUID(),
     invoice_id: invoiceId,
     entry_type: entryType,
-    total_amount: lines.reduce((s, l) => s + l.amount, 0),
+    total_amount: Math.round(lines.reduce((s, l) => s + l.amount, 0) * 100) / 100,
     lines: lines.map(l => ({
       line_id: randomUUID(),
       gl_account: l.gl_account,
