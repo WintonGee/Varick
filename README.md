@@ -4,6 +4,79 @@ An AI agent that automates an Accounts Payable workflow: PO matching, GL classif
 
 ---
 
+## Getting Started
+
+### Prerequisites
+
+- Node.js 18+
+- Python 3.11+
+- A [Modal](https://modal.com) account
+- A [HuggingFace](https://huggingface.co) account with Meta Llama 3 license accepted
+
+### 1. Install dependencies
+
+```bash
+npm install
+```
+
+### 2. Set up Modal secrets
+
+Store your HuggingFace token as a Modal secret (never committed to the repo):
+
+```bash
+modal secret create huggingface HF_TOKEN=hf_your_token_here
+```
+
+### 3. Generate training data and fine-tune
+
+```bash
+python3 scripts/generate_training_data.py    # → modal/training_data.jsonl (371 examples)
+modal run modal/fine_tune.py                  # LoRA fine-tuning on Modal A10G GPU
+```
+
+### 4. Deploy the inference endpoint
+
+```bash
+modal deploy modal/inference.py
+```
+
+Modal prints a URL. Copy it into `.env.local`:
+
+```
+MODAL_INFERENCE_URL=https://your-username--varick-ap-agent-classifier-classify.modal.run
+```
+
+### 5. Run the database migration
+
+```bash
+npx drizzle-kit generate
+npx drizzle-kit migrate
+```
+
+### 6. Start the dashboard
+
+```bash
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+### 7. Seed and run
+
+1. Click **Seed Database** on the Dashboard — populates 16 invoices, 16 vendors, 15 POs, 18 GL accounts
+2. Go to **Invoices** → click **Process** on any invoice to run the full pipeline
+3. Go to **Approvals** to approve/deny invoices that need human sign-off
+4. Click **Run Eval** on the Dashboard to measure accuracy against 6 labeled invoices
+5. Go to **Shadow Mode** to process 10 unlabeled invoices without posting (for review)
+
+### CLI alternative
+
+```bash
+npm run seed          # Seed the database from the command line
+```
+
+---
+
 ## Input / Output Format
 
 The assessment specifies that the agent takes a vendor invoice as input and produces journal entries as output but does not define a format. We define it as follows based on the data available in the assessment.
