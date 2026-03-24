@@ -4,8 +4,15 @@ import * as schema from './schema'
 import path from 'path'
 
 const dbPath = path.join(process.cwd(), 'data', 'varick.db')
-const sqlite = new Database(dbPath)
-sqlite.pragma('journal_mode = WAL')
 
-export const db = drizzle(sqlite, { schema })
+const globalForDb = globalThis as unknown as { _db: ReturnType<typeof drizzle> }
+
+if (!globalForDb._db) {
+  const sqlite = new Database(dbPath)
+  sqlite.pragma('journal_mode = WAL')
+  sqlite.pragma('foreign_keys = ON')
+  globalForDb._db = drizzle(sqlite, { schema })
+}
+
+export const db = globalForDb._db
 export type DB = typeof db

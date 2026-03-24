@@ -75,8 +75,8 @@ export const journalEntryLines = sqliteTable('journal_entry_lines', {
 export const amortizationSchedules = sqliteTable('amortization_schedules', {
   schedule_id: text('schedule_id').primaryKey(),
   line_item_id: text('line_item_id').notNull().references(() => invoiceLineItems.line_item_id),
-  prepaid_gl_account: text('prepaid_gl_account').notNull(),
-  expense_gl_account: text('expense_gl_account').notNull(),
+  prepaid_gl_account: text('prepaid_gl_account').notNull().references(() => glAccounts.gl_code),
+  expense_gl_account: text('expense_gl_account').notNull().references(() => glAccounts.gl_code),
   total_amount: real('total_amount').notNull(),
   monthly_amount: real('monthly_amount').notNull(),
   num_months: integer('num_months').notNull(),
@@ -96,7 +96,7 @@ export const amortizationEntries = sqliteTable('amortization_entries', {
 export const accrualRecords = sqliteTable('accrual_records', {
   accrual_id: text('accrual_id').primaryKey(),
   line_item_id: text('line_item_id').notNull().references(() => invoiceLineItems.line_item_id),
-  gl_account: text('gl_account').notNull(),
+  gl_account: text('gl_account').notNull().references(() => glAccounts.gl_code),
   amount: real('amount').notNull(),
   service_period_end: text('service_period_end').notNull(),
   status: text('status', { enum: ['open', 'reversed'] }).notNull().default('open'),
