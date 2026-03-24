@@ -24,15 +24,10 @@ type BuiltJournalEntry = {
   lines: BuiltJournalEntryLine[]
 }
 
-export function verifyLineItemSum(
-  invoiceTotal: number,
-  lineAmounts: number[]
-): { valid: boolean; flag: 'line_items_do_not_sum' | null } {
-  const sum = lineAmounts.reduce((a, b) => a + b, 0)
-  const diff = Math.abs(sum - invoiceTotal)
-  if (diff > 0.01) {
-    return { valid: false, flag: 'line_items_do_not_sum' }
-  }
+export function verifyLineItemSum(invoiceTotal: number, lineAmounts: number[]): { valid: boolean; flag: string | null } {
+  const sum = Math.round(lineAmounts.reduce((a, b) => a + b, 0) * 100) / 100
+  const diff = Math.round(Math.abs(sum - invoiceTotal) * 100) / 100
+  if (diff > 0.01) return { valid: false, flag: 'line_items_do_not_sum' }
   return { valid: true, flag: null }
 }
 
