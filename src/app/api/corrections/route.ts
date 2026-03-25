@@ -25,5 +25,10 @@ export async function POST(req: NextRequest) {
   const [{ total }] = await db.select({ total: count() }).from(corrections)
   const shouldRetrain = total % AUTO_RETRAIN_THRESHOLD === 0
 
+  if (shouldRetrain) {
+    // Fire-and-forget — don't await, let it run in background
+    fetch('http://localhost:3000/api/retrain', { method: 'POST' }).catch(() => {})
+  }
+
   return NextResponse.json({ success: true, total_corrections: total, retrain_triggered: shouldRetrain })
 }
