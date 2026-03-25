@@ -16,7 +16,7 @@ ADAPTER_PATH = "/model-weights/lora-adapter"
     image=image,
     volumes={"/model-weights": model_volume},
     secrets=[modal.Secret.from_name("huggingface")],
-    min_containers=1,
+    min_containers=0,  # Scale to zero when idle to save GPU credits
 )
 class Classifier:
     @modal.enter()
