@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: '◫' },
@@ -12,35 +12,98 @@ const navItems = [
   { href: '/shadow', label: 'Shadow', icon: '◑' },
 ]
 
-function ModalStatus() {
-  const [status, setStatus] = useState<'checking' | 'active' | 'inactive'>('checking')
+function ModalControls() {
+  const [status, setStatus] = useState<'unknown' | 'checking' | 'active' | 'inactive' | 'error'>('unknown')
+  const [deploying, setDeploying] = useState(false)
+  const [stopping, setStopping] = useState(false)
+  const [message, setMessage] = useState<string | null>(null)
 
-  useEffect(() => {
-    const check = async () => {
-      try {
-        const res = await fetch('/api/process', { method: 'OPTIONS' }).catch(() => null)
-        // Just check if the env var is set by hitting our own API
-        const envCheck = await fetch('/api/health').catch(() => null)
-        setStatus(envCheck?.ok ? 'active' : 'inactive')
-      } catch {
-        setStatus('inactive')
-      }
+  const check = async () => {
+    setStatus('checking')
+    setMessage(null)
+    try {
+      const res = await fetch('/api/health', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'check' }) })
+      const data = await res.json()
+      setStatus(data.status === 'active' ? 'active' : data.status === 'not_configured' ? 'error' : 'inactive')
+      if (data.status !== 'active') setMessage(data.detail?.slice(0, 50) ?? null)
+    } catch {
+      setStatus('error')
     }
-    check()
-  }, [])
+  }
+
+  const deploy = async () => {
+    setDeploying(true)
+    setMessage(null)
+    try {
+      const res = await fetch('/api/health', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'deploy' }) })
+      const data = await res.json()
+      setMessage(data.success ? 'Deployed' : 'Deploy failed')
+      if (data.success) setStatus('active')
+    } catch {
+      setMessage('Deploy failed')
+    }
+    setDeploying(false)
+  }
+
+  const stop = async () => {
+    setStopping(true)
+    setMessage(null)
+    try {
+      await fetch('/api/health', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'stop' }) })
+      setStatus('inactive')
+      setMessage('Stopped')
+    } catch {
+      setMessage('Stop failed')
+    }
+    setStopping(false)
+  }
+
+  const statusColor = {
+    unknown: 'bg-zinc-600',
+    checking: 'bg-zinc-500 animate-pulse',
+    active: 'bg-emerald-400',
+    inactive: 'bg-red-400',
+    error: 'bg-red-400',
+  }
+
+  const statusText = {
+    unknown: 'Status unknown',
+    checking: 'Pinging endpoint...',
+    active: 'Endpoint live',
+    inactive: 'Endpoint offline',
+    error: 'Not configured',
+  }
 
   return (
-    <div className="flex items-center gap-2">
-      <div className={`w-2 h-2 rounded-full ${
-        status === 'checking' ? 'bg-zinc-500 animate-pulse' :
-        status === 'active' ? 'bg-emerald-400 animate-pulse' :
-        'bg-zinc-600'
-      }`} />
-      <span className="text-xs text-zinc-500">
-        {status === 'checking' ? 'Checking...' :
-         status === 'active' ? 'Modal endpoint configured' :
-         'Modal not configured'}
-      </span>
+    <div className="space-y-2">
+      <div className="flex items-center gap-2">
+        <div className={`w-2 h-2 rounded-full ${statusColor[status]}`} />
+        <span className="text-xs text-zinc-500">{statusText[status]}</span>
+      </div>
+      <div className="flex gap-1.5">
+        <button
+          onClick={check}
+          disabled={status === 'checking'}
+          className="flex-1 text-[10px] font-medium py-1.5 rounded-md bg-zinc-800/50 text-zinc-400 border border-zinc-700/30 hover:text-zinc-200 hover:border-zinc-600/40 transition-all disabled:opacity-40"
+        >
+          {status === 'checking' ? 'Checking...' : 'Check'}
+        </button>
+        <button
+          onClick={deploy}
+          disabled={deploying}
+          className="flex-1 text-[10px] font-medium py-1.5 rounded-md bg-emerald-900/20 text-emerald-400 border border-emerald-700/30 hover:bg-emerald-900/30 transition-all disabled:opacity-40"
+        >
+          {deploying ? 'Deploying...' : 'Deploy'}
+        </button>
+        <button
+          onClick={stop}
+          disabled={stopping}
+          className="flex-1 text-[10px] font-medium py-1.5 rounded-md bg-red-900/20 text-red-400 border border-red-700/30 hover:bg-red-900/30 transition-all disabled:opacity-40"
+        >
+          {stopping ? 'Stopping...' : 'Stop'}
+        </button>
+      </div>
+      {message && <p className="text-[10px] text-zinc-600 truncate">{message}</p>}
     </div>
   )
 }
@@ -80,9 +143,10 @@ export function Sidebar() {
         })}
       </nav>
 
-      {/* Footer */}
-      <div className="px-6 py-4 border-t border-zinc-800/60 space-y-2">
-        <ModalStatus />
+      {/* Modal Controls */}
+      <div className="px-4 py-4 border-t border-zinc-800/60">
+        <p className="text-[10px] uppercase tracking-wider text-zinc-600 font-medium mb-2">Modal Inference</p>
+        <ModalControls />
       </div>
     </aside>
   )
