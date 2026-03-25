@@ -10,10 +10,30 @@ function ModeBadge({ mode }: { mode: string }) {
   return <span className={`mode-${mode} text-xs font-medium px-2.5 py-1 rounded-md inline-block`}>{mode.replace(/_/g, ' ')}</span>
 }
 
+function TreatmentBadge({ treatment }: { treatment: string }) {
+  const colors: Record<string, string> = {
+    prepaid: 'bg-sky-900/30 text-sky-400',
+    capitalize: 'bg-violet-900/30 text-violet-400',
+    accrual: 'bg-amber-900/30 text-amber-400',
+    expense: 'bg-zinc-800/50 text-zinc-400',
+  }
+  return <span className={`text-xs font-medium px-2 py-0.5 rounded ${colors[treatment] ?? colors.expense}`}>{treatment}</span>
+}
+
+type DryRunResult = {
+  invoiceId: string
+  status: string
+  classified?: Array<{ line_item_id: string; description: string; amount: number; gl_account: string; treatment: string }>
+  approval_route?: { required_approver: string; override_reason: string | null }
+  journal_entry?: { entry_type: string; total_amount: number; lines: Array<{ gl_account: string; debit: number; credit: number; description: string }> }
+  reason?: string
+}
+
 export default function InvoicesPage() {
   const [invoices, setInvoices] = useState<any[]>([])
   const [modeFilter, setModeFilter] = useState('')
   const [processing, setProcessing] = useState<string | null>(null)
+  const [dryRunResult, setDryRunResult] = useState<DryRunResult | null>(null)
 
   const load = async () => {
     const res = await fetch(`/api/invoices${modeFilter ? `?mode=${modeFilter}` : ''}`)
@@ -24,11 +44,17 @@ export default function InvoicesPage() {
 
   const process = async (id: string, mode?: string) => {
     setProcessing(id)
-    await fetch('/api/process', {
+    const res = await fetch('/api/process', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ invoice_id: id, ...(mode ? { mode } : {}) })
     })
+    const data = await res.json()
+    if (mode === 'dry_run') {
+      setDryRunResult({ invoiceId: id, ...data })
+    } else {
+      setDryRunResult(null)
+    }
     await load()
     setProcessing(null)
   }
@@ -63,6 +89,93 @@ export default function InvoicesPage() {
           ))}
         </div>
       </div>
+
+      {/* Dry Run Results Panel */}
+      {dryRunResult && (
+        <div className="bg-sky-950/20 border border-sky-800/40 rounded-xl overflow-hidden">
+          <div className="px-5 py-4 border-b border-sky-800/30 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <span className="text-xs uppercase tracking-wider text-sky-400 font-medium">Dry Run Result</span>
+              <span className="font-mono text-xs text-sky-300">{dryRunResult.invoiceId}</span>
+              <StatusBadge status={dryRunResult.status} />
+            </div>
+            <button onClick={() => setDryRunResult(null)} className="text-xs text-zinc-500 hover:text-zinc-300 transition-colors">Dismiss</button>
+          </div>
+
+          {dryRunResult.status === 'flagged' && (
+            <div className="px-5 py-4 text-sm text-red-400">
+              Flagged: {dryRunResult.reason?.replace(/_/g, ' ')}
+            </div>
+          )}
+
+          {dryRunResult.classified && dryRunResult.classified.length > 0 && (
+            <div className="px-5 py-4 border-b border-sky-800/20">
+              <p className="text-[10px] uppercase tracking-wider text-zinc-500 font-medium mb-3">Proposed Classifications</p>
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Description</th>
+                    <th>Amount</th>
+                    <th>GL Account</th>
+                    <th>Treatment</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {dryRunResult.classified.map((line) => (
+                    <tr key={line.line_item_id}>
+                      <td className="text-zinc-300">{line.description}</td>
+                      <td className="col-mono">${line.amount.toLocaleString()}</td>
+                      <td><span className="font-mono text-xs bg-zinc-800/60 px-2 py-1 rounded text-sky-300">{line.gl_account}</span></td>
+                      <td><TreatmentBadge treatment={line.treatment} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {dryRunResult.approval_route && (
+            <div className="px-5 py-4 border-b border-sky-800/20 flex items-center gap-4 text-sm">
+              <span className="text-zinc-500">Approval route:</span>
+              <span className="text-xs font-medium px-2.5 py-1 rounded-md bg-amber-900/30 text-amber-400 border border-amber-600/30">
+                {dryRunResult.approval_route.required_approver.replace(/_/g, ' ')}
+              </span>
+              {dryRunResult.approval_route.override_reason && (
+                <span className="text-xs text-zinc-600">{dryRunResult.approval_route.override_reason}</span>
+              )}
+            </div>
+          )}
+
+          {dryRunResult.journal_entry && (
+            <div className="px-5 py-4">
+              <p className="text-[10px] uppercase tracking-wider text-zinc-500 font-medium mb-3">
+                Proposed Journal Entry
+                <span className="text-zinc-600 ml-2 normal-case">({dryRunResult.journal_entry.entry_type.replace(/_/g, ' ')})</span>
+              </p>
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>GL Account</th>
+                    <th>Debit</th>
+                    <th>Credit</th>
+                    <th>Description</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {dryRunResult.journal_entry.lines.map((line, i) => (
+                    <tr key={i}>
+                      <td><span className="font-mono text-xs bg-zinc-800/60 px-2 py-1 rounded text-sky-300">{line.gl_account}</span></td>
+                      <td className="col-mono">{line.debit > 0 ? `$${line.debit.toLocaleString()}` : ''}</td>
+                      <td className="col-mono">{line.credit > 0 ? `$${line.credit.toLocaleString()}` : ''}</td>
+                      <td className="text-zinc-400 text-xs">{line.description}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="bg-zinc-900/30 border border-zinc-800/60 rounded-xl overflow-hidden">
         <table className="data-table">
