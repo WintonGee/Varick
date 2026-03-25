@@ -7,6 +7,7 @@ const navItems = [
   { href: '/invoices', label: 'Invoices', icon: '⊞' },
   { href: '/approvals', label: 'Approvals', icon: '◎' },
   { href: '/eval', label: 'Eval', icon: '⊘' },
+  { href: '/training', label: 'Training', icon: '⊕' },
   { href: '/shadow', label: 'Shadow', icon: '◑' },
 ]
 
