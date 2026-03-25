@@ -60,7 +60,7 @@ export default function ShadowPage() {
             {invoices.map((inv: any) => (
               <tr key={inv.invoice_id}>
                 <td className="font-mono text-xs font-medium text-violet-400/80">{inv.invoice_id}</td>
-                <td className="text-zinc-300">{inv.vendor_id.replace('vendor-', '')}</td>
+                <td className="text-zinc-300">{inv.vendor_name ?? inv.vendor_id}</td>
                 <td className="text-zinc-400">{inv.department}</td>
                 <td className="col-mono">${inv.total_amount.toLocaleString()}</td>
                 <td><StatusBadge status={inv.status} /></td>

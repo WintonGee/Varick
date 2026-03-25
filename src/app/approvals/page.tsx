@@ -83,7 +83,7 @@ export default function ApprovalsPage() {
                     <span className="text-xs text-zinc-600">{isExpanded ? '▾' : '▸'} details</span>
                   </div>
                   <div className="flex items-center gap-3 text-sm text-zinc-400">
-                    <span>{inv.vendor_id?.replace('vendor-', '')}</span>
+                    <span>{inv.vendor_name ?? inv.vendor_id}</span>
                     <span className="text-zinc-700">/</span>
                     <span>{inv.department}</span>
                     <span className="text-zinc-700">/</span>

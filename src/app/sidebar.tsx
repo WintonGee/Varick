@@ -1,6 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useEffect, useState } from 'react'
 
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: '◫' },
@@ -10,6 +11,39 @@ const navItems = [
   { href: '/training', label: 'Training', icon: '⊕' },
   { href: '/shadow', label: 'Shadow', icon: '◑' },
 ]
+
+function ModalStatus() {
+  const [status, setStatus] = useState<'checking' | 'active' | 'inactive'>('checking')
+
+  useEffect(() => {
+    const check = async () => {
+      try {
+        const res = await fetch('/api/process', { method: 'OPTIONS' }).catch(() => null)
+        // Just check if the env var is set by hitting our own API
+        const envCheck = await fetch('/api/health').catch(() => null)
+        setStatus(envCheck?.ok ? 'active' : 'inactive')
+      } catch {
+        setStatus('inactive')
+      }
+    }
+    check()
+  }, [])
+
+  return (
+    <div className="flex items-center gap-2">
+      <div className={`w-2 h-2 rounded-full ${
+        status === 'checking' ? 'bg-zinc-500 animate-pulse' :
+        status === 'active' ? 'bg-emerald-400 animate-pulse' :
+        'bg-zinc-600'
+      }`} />
+      <span className="text-xs text-zinc-500">
+        {status === 'checking' ? 'Checking...' :
+         status === 'active' ? 'Modal endpoint configured' :
+         'Modal not configured'}
+      </span>
+    </div>
+  )
+}
 
 export function Sidebar() {
   const pathname = usePathname()
@@ -47,11 +81,8 @@ export function Sidebar() {
       </nav>
 
       {/* Footer */}
-      <div className="px-6 py-4 border-t border-zinc-800/60">
-        <div className="flex items-center gap-2">
-          <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span className="text-xs text-zinc-500">Modal endpoint active</span>
-        </div>
+      <div className="px-6 py-4 border-t border-zinc-800/60 space-y-2">
+        <ModalStatus />
       </div>
     </aside>
   )

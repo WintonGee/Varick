@@ -198,7 +198,7 @@ export default function InvoicesPage() {
                     {inv.invoice_id}
                   </Link>
                 </td>
-                <td className="text-zinc-300">{inv.vendor_id.replace('vendor-', '')}</td>
+                <td className="text-zinc-300">{inv.vendor_name ?? inv.vendor_id}</td>
                 <td className="text-zinc-400">{inv.department}</td>
                 <td className="col-mono">${inv.total_amount.toLocaleString()}</td>
                 <td><ModeBadge mode={inv.mode} /></td>
