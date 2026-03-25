@@ -7,7 +7,7 @@ from common import app, model_volume, image, BASE_MODEL, ADAPTER_PATH
     image=image,
     volumes={"/model-weights": model_volume},
     secrets=[modal.Secret.from_name("huggingface")],
-    keep_warm=1,
+    min_containers=1,
 )
 class Classifier:
     @modal.enter()
@@ -47,7 +47,7 @@ class Classifier:
             "5060", "5070", "5080", "5090", "5100", "5110",
         }
 
-    @modal.web_endpoint(method="POST")
+    @modal.fastapi_endpoint(method="POST")
     def classify(self, request: dict) -> dict:
         import torch
 

@@ -6,7 +6,7 @@ model_volume = modal.Volume.from_name("varick-model-weights", create_if_missing=
 
 image = (
     modal.Image.debian_slim(python_version="3.11")
-    .pip_install_from_requirements("requirements.txt")
+    .pip_install_from_requirements("modal/requirements.txt")
 )
 
 BASE_MODEL = "meta-llama/Meta-Llama-3-8B-Instruct"
