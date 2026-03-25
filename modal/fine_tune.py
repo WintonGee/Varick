@@ -7,7 +7,7 @@ image = (
     modal.Image.debian_slim(python_version="3.11")
     .pip_install("torch>=2.1.0", "transformers>=4.40.0", "peft>=0.10.0", "bitsandbytes>=0.43.0", "accelerate>=0.29.0", "fastapi")
 )
-BASE_MODEL = "meta-llama/Meta-Llama-3-8B-Instruct"
+BASE_MODEL = "mistralai/Mistral-7B-Instruct-v0.3"
 ADAPTER_PATH = "/model-weights/lora-adapter"
 
 @app.function(
@@ -39,7 +39,7 @@ def fine_tune():
         task_type=TaskType.CAUSAL_LM,
         r=16,
         lora_alpha=32,
-        target_modules=["q_proj", "v_proj"],
+        target_modules=["q_proj", "k_proj", "v_proj", "o_proj"],
         lora_dropout=0.05,
         bias="none",
     )
@@ -68,14 +68,9 @@ def fine_tune():
                 if inp.get("department"):
                     user_parts.append(f"Department: {inp['department']}")
                 assistant_output = json.dumps(out)
-                prompt_prefix = (
-                    "<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n"
-                    + SYSTEM_MSG
-                    + "\n<|eot_id|><|start_header_id|>user<|end_header_id|>\n"
-                    + "\n".join(user_parts)
-                    + "\n<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n"
-                )
-                full_prompt = prompt_prefix + assistant_output + "<|eot_id|>"
+                user_msg = "\n".join(user_parts)
+                prompt_prefix = f"<s>[INST] {SYSTEM_MSG}\n\n{user_msg} [/INST]"
+                full_prompt = prompt_prefix + assistant_output + "</s>"
                 tokens = tokenizer(full_prompt, truncation=True, max_length=max_len, padding="max_length", return_tensors="pt")
                 input_ids = tokens["input_ids"].squeeze()
                 attention_mask = tokens["attention_mask"].squeeze()

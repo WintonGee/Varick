@@ -161,7 +161,7 @@ The model is fine-tuned with `temperature=0` (greedy decoding) at inference to m
 - Augment by generating synthetic line items that vary descriptions, amounts, and vendors while keeping GL labels correct
 - As corrections accumulate via the feedback loop, retrain the adapter incrementally
 
-**Model target:** `Llama 3 8B Instruct` — chosen for stronger reasoning on edge cases in the SOP (e.g. mixed legal/non-legal professional services, branded merch exceptions). Runs on Modal's A10G GPU with 4-bit quantization (bitsandbytes).
+**Model target:** `Mistral 7B Instruct v0.3` — chosen for strong structured output performance and no gated access requirements. Runs on Modal's A10G GPU with 4-bit quantization (bitsandbytes). Originally planned for Llama 3 8B, switched to Mistral for immediate availability without Meta's gated access approval process.
 
 ### Infrastructure: Modal (Python) for Fine-Tuning and Inference
 
@@ -199,7 +199,7 @@ A **Seed Database** button in the dashboard (and a `npm run seed` CLI command) p
 
 ### HuggingFace Access
 
-Llama 3 8B requires a HuggingFace account with Meta's license accepted. The HF token is stored as a Modal secret and never committed to the repo:
+Mistral 7B Instruct is ungated — no special license approval needed. A HuggingFace account and token are still required for model downloads. The HF token is stored as a Modal secret and never committed to the repo:
 
 ```bash
 modal secret create huggingface HF_TOKEN=hf_your_token_here

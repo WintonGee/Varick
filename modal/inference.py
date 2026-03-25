@@ -8,7 +8,7 @@ image = (
     modal.Image.debian_slim(python_version="3.11")
     .pip_install("torch>=2.1.0", "transformers>=4.40.0", "peft>=0.10.0", "bitsandbytes>=0.43.0", "accelerate>=0.29.0", "fastapi")
 )
-BASE_MODEL = "meta-llama/Meta-Llama-3-8B-Instruct"
+BASE_MODEL = "mistralai/Mistral-7B-Instruct-v0.3"
 ADAPTER_PATH = "/model-weights/lora-adapter"
 
 @app.cls(
@@ -88,14 +88,12 @@ class Classifier:
             parts.append(f"Service period: {req['service_period_start']} to {req['service_period_end']}")
         parts.append(f"Department: {req.get('department', 'Unknown')}")
 
-        return (
-            "<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n"
+        system = (
             "You are an AP automation agent. Classify the invoice line item to the correct GL account and treatment.\n"
-            "Respond ONLY with valid JSON: {\"gl_account\": \"XXXX\", \"treatment\": \"expense|prepaid|capitalize|accrual\", \"confidence\": 0.0-1.0}\n"
-            "<|eot_id|><|start_header_id|>user<|end_header_id|>\n"
-            + "\n".join(parts)
-            + "\n<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n"
+            "Respond ONLY with valid JSON: {\"gl_account\": \"XXXX\", \"treatment\": \"expense|prepaid|capitalize|accrual\", \"confidence\": 0.0-1.0}"
         )
+        user_msg = "\n".join(parts)
+        return f"<s>[INST] {system}\n\n{user_msg} [/INST]"
 
     def _parse_output(self, text: str) -> dict:
         try:
