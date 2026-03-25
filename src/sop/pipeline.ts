@@ -6,6 +6,7 @@ import { matchPO } from './poMatching'
 import { getApprovalRoute } from './approvalRouting'
 import { verifyLineItemSum, buildJournalEntry } from './journalPosting'
 import { classifyLineItem } from '@/agent/classify'
+import { classifyByRules } from './classifyRules'
 
 function monthsBetween(start: string, end: string): number {
   const s = new Date(start), e = new Date(end)
@@ -69,6 +70,21 @@ export async function processInvoice(invoiceId: string, modeOverride?: 'live' | 
       service_period_end: line.service_period_end,
       department: invoice.department,
     })
+
+    // Fall back to deterministic rules if LLM returned default/error response
+    if (result.confidence === 0) {
+      const ruleResult = classifyByRules({
+        description: line.description,
+        amount: line.amount,
+        unit_cost: line.unit_cost,
+        service_period_start: line.service_period_start,
+        service_period_end: line.service_period_end,
+        department: invoice.department,
+      })
+      result.gl_account = ruleResult.gl_account
+      result.treatment = ruleResult.treatment
+      result.confidence = ruleResult.confidence
+    }
 
     if (persist) {
       await db.update(invoiceLineItems)
