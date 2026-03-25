@@ -22,9 +22,13 @@ export default function InvoicesPage() {
 
   useEffect(() => { load() }, [modeFilter])
 
-  const process = async (id: string) => {
+  const process = async (id: string, mode?: string) => {
     setProcessing(id)
-    await fetch('/api/process', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ invoice_id: id }) })
+    await fetch('/api/process', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ invoice_id: id, ...(mode ? { mode } : {}) })
+    })
     await load()
     setProcessing(null)
   }
@@ -88,13 +92,22 @@ export default function InvoicesPage() {
                 <td><StatusBadge status={inv.status} /></td>
                 <td className="text-right">
                   {inv.status === 'pending' && (
-                    <button
-                      disabled={processing === inv.invoice_id}
-                      onClick={() => process(inv.invoice_id)}
-                      className="text-xs font-medium px-3 py-1.5 rounded-md bg-amber-500/15 text-amber-400 border border-amber-500/20 hover:bg-amber-500/25 hover:border-amber-500/40 transition-all disabled:opacity-40"
-                    >
-                      {processing === inv.invoice_id ? 'Processing...' : 'Process'}
-                    </button>
+                    <div className="flex gap-1.5 justify-end">
+                      <button
+                        disabled={processing === inv.invoice_id}
+                        onClick={() => process(inv.invoice_id)}
+                        className="text-xs font-medium px-3 py-1.5 rounded-md bg-amber-500/15 text-amber-400 border border-amber-500/20 hover:bg-amber-500/25 hover:border-amber-500/40 transition-all disabled:opacity-40"
+                      >
+                        {processing === inv.invoice_id ? 'Processing...' : 'Process'}
+                      </button>
+                      <button
+                        disabled={processing === inv.invoice_id}
+                        onClick={() => process(inv.invoice_id, 'dry_run')}
+                        className="text-xs font-medium px-3 py-1.5 rounded-md bg-sky-500/10 text-sky-400 border border-sky-500/20 hover:bg-sky-500/20 hover:border-sky-500/30 transition-all disabled:opacity-40"
+                      >
+                        Dry Run
+                      </button>
+                    </div>
                   )}
                 </td>
               </tr>
