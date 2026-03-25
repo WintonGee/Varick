@@ -124,7 +124,8 @@ export async function processInvoice(invoiceId: string, modeOverride?: 'live' | 
     classified.push({ ...line, gl_account: result.gl_account, treatment: result.treatment })
   }
 
-  if (persist) await db.update(invoices).set({ status: 'classified' }).where(eq(invoices.invoice_id, invoiceId))
+  // Update status — shadow mode gets 'classified' so users can see progress
+  if (persist || isShadow) await db.update(invoices).set({ status: 'classified' }).where(eq(invoices.invoice_id, invoiceId))
 
   // --- STEP 4: Approval Routing ---
   const approvalRoute = getApprovalRoute(
