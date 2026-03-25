@@ -86,6 +86,13 @@ export async function processInvoice(invoiceId: string, modeOverride?: 'live' | 
       result.confidence = ruleResult.confidence
     }
 
+    // Step 3: Accrual detection — if service period ended before invoice date, override to accrual
+    const servicePeriodEnd = line.service_period_end ?? invoice.service_period_end
+    if (servicePeriodEnd && servicePeriodEnd < invoice.invoice_date && result.treatment !== 'prepaid' && result.treatment !== 'capitalize') {
+      result.gl_account = accrualGL(result.gl_account)
+      result.treatment = 'accrual'
+    }
+
     if (persist) {
       await db.update(invoiceLineItems)
         .set({ gl_account: result.gl_account, treatment: result.treatment, classification_status: 'classified' })
