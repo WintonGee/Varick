@@ -1,7 +1,5 @@
 'use client'
 import { useEffect, useState } from 'react'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 
 export default function ApprovalsPage() {
   const [invoices, setInvoices] = useState<any[]>([])
@@ -23,24 +21,59 @@ export default function ApprovalsPage() {
   }
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Pending Approvals</h1>
-      {invoices.length === 0 && <p className="text-gray-400">No invoices pending approval.</p>}
-      {invoices.map((inv: any) => (
-        <div key={inv.invoice_id} className="bg-gray-900 border border-gray-800 rounded-lg p-4 flex items-center justify-between">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 font-medium">{inv.invoice_id} <Badge variant="outline">{inv.approvalRecords?.[0]?.required_approver}</Badge></div>
-            <div className="text-sm text-gray-400">{inv.department} · ${inv.total_amount.toLocaleString()}</div>
-            {inv.approvalRecords?.[0]?.override_reason && (
-              <div className="text-xs text-gray-500">{inv.approvalRecords[0].override_reason}</div>
-            )}
-          </div>
-          <div className="flex gap-2">
-            <Button size="sm" onClick={() => decide(inv.invoice_id, 'approved')}>Approve</Button>
-            <Button size="sm" variant="destructive" onClick={() => decide(inv.invoice_id, 'denied')}>Deny</Button>
-          </div>
+    <div className="space-y-6 max-w-4xl">
+      <div>
+        <h1 className="text-2xl font-semibold text-zinc-100 tracking-tight">Approvals</h1>
+        <p className="text-sm text-zinc-500 mt-1">
+          {invoices.length === 0
+            ? 'No invoices pending approval'
+            : `${invoices.length} invoice${invoices.length !== 1 ? 's' : ''} awaiting decision`
+          }
+        </p>
+      </div>
+
+      {invoices.length === 0 && (
+        <div className="bg-zinc-900/30 border border-zinc-800/60 rounded-xl p-12 text-center">
+          <p className="text-zinc-600 text-sm">All clear. Process invoices from the Invoices page to generate approvals.</p>
         </div>
-      ))}
+      )}
+
+      <div className="space-y-3">
+        {invoices.map((inv: any) => (
+          <div key={inv.invoice_id} className="bg-zinc-900/30 border border-zinc-800/60 rounded-xl p-5 flex items-center justify-between group hover:border-zinc-700/60 transition-colors">
+            <div className="space-y-2">
+              <div className="flex items-center gap-3">
+                <span className="font-mono text-sm font-medium text-amber-400/90">{inv.invoice_id}</span>
+                <span className="text-xs font-medium px-2.5 py-1 rounded-md bg-amber-900/30 text-amber-400 border border-amber-600/30">
+                  {inv.approvalRecords?.[0]?.required_approver?.replace(/_/g, ' ') ?? 'unknown'}
+                </span>
+              </div>
+              <div className="flex items-center gap-3 text-sm text-zinc-400">
+                <span>{inv.department}</span>
+                <span className="text-zinc-700">/</span>
+                <span className="font-mono tabular-nums">${inv.total_amount.toLocaleString()}</span>
+              </div>
+              {inv.approvalRecords?.[0]?.override_reason && (
+                <p className="text-xs text-zinc-600">{inv.approvalRecords[0].override_reason}</p>
+              )}
+            </div>
+            <div className="flex gap-2">
+              <button
+                onClick={() => decide(inv.invoice_id, 'approved')}
+                className="text-xs font-medium px-4 py-2 rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 hover:bg-emerald-500/25 hover:border-emerald-500/40 transition-all"
+              >
+                Approve
+              </button>
+              <button
+                onClick={() => decide(inv.invoice_id, 'denied')}
+                className="text-xs font-medium px-4 py-2 rounded-lg bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 hover:border-red-500/30 transition-all"
+              >
+                Deny
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

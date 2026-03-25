@@ -1,13 +1,13 @@
 'use client'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 
-const STATUS_COLORS: Record<string, string> = {
-  pending: 'secondary', po_matched: 'secondary', classified: 'secondary',
-  pending_approval: 'warning', approved: 'default', denied: 'destructive',
-  posted: 'default', flagged: 'destructive',
+function StatusBadge({ status }: { status: string }) {
+  return <span className={`status-${status} text-xs font-medium px-2.5 py-1 rounded-md inline-block`}>{status.replace(/_/g, ' ')}</span>
+}
+
+function ModeBadge({ mode }: { mode: string }) {
+  return <span className={`mode-${mode} text-xs font-medium px-2.5 py-1 rounded-md inline-block`}>{mode.replace(/_/g, ' ')}</span>
 }
 
 export default function InvoicesPage() {
@@ -29,51 +29,79 @@ export default function InvoicesPage() {
     setProcessing(null)
   }
 
+  const filters = [
+    { value: '', label: 'All' },
+    { value: 'live', label: 'Live' },
+    { value: 'dry_run', label: 'Dry Run' },
+    { value: 'shadow', label: 'Shadow' },
+  ]
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-6 max-w-6xl">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Invoices</h1>
-        <div className="flex gap-2">
-          {['', 'live', 'dry_run', 'shadow'].map(m => (
-            <Button key={m} size="sm" variant={modeFilter === m ? 'default' : 'outline'} onClick={() => setModeFilter(m)}>
-              {m || 'All'}
-            </Button>
+        <div>
+          <h1 className="text-2xl font-semibold text-zinc-100 tracking-tight">Invoices</h1>
+          <p className="text-sm text-zinc-500 mt-1">{invoices.length} invoice{invoices.length !== 1 ? 's' : ''}</p>
+        </div>
+        <div className="flex gap-1 bg-zinc-900/50 border border-zinc-800/60 rounded-lg p-1">
+          {filters.map(f => (
+            <button
+              key={f.value}
+              onClick={() => setModeFilter(f.value)}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${
+                modeFilter === f.value
+                  ? 'bg-zinc-700/60 text-zinc-100'
+                  : 'text-zinc-500 hover:text-zinc-300'
+              }`}
+            >
+              {f.label}
+            </button>
           ))}
         </div>
       </div>
 
-      <table className="w-full text-sm">
-        <thead className="text-gray-400 border-b border-gray-800">
-          <tr>
-            <th className="text-left py-2">Invoice</th>
-            <th className="text-left py-2">Vendor</th>
-            <th className="text-left py-2">Dept</th>
-            <th className="text-left py-2">Amount</th>
-            <th className="text-left py-2">Mode</th>
-            <th className="text-left py-2">Status</th>
-            <th className="text-left py-2">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {invoices.map((inv: any) => (
-            <tr key={inv.invoice_id} className="border-b border-gray-900 hover:bg-gray-900">
-              <td className="py-2"><Link href={`/invoices/${inv.invoice_id}`} className="text-blue-400 hover:underline">{inv.invoice_id}</Link></td>
-              <td className="py-2">{inv.vendor_id}</td>
-              <td className="py-2">{inv.department}</td>
-              <td className="py-2">${inv.total_amount.toLocaleString()}</td>
-              <td className="py-2"><Badge variant="outline">{inv.mode}</Badge></td>
-              <td className="py-2"><Badge>{inv.status}</Badge></td>
-              <td className="py-2">
-                {inv.status === 'pending' && (
-                  <Button size="sm" disabled={processing === inv.invoice_id} onClick={() => process(inv.invoice_id)}>
-                    {processing === inv.invoice_id ? 'Processing...' : 'Process'}
-                  </Button>
-                )}
-              </td>
+      <div className="bg-zinc-900/30 border border-zinc-800/60 rounded-xl overflow-hidden">
+        <table className="data-table">
+          <thead>
+            <tr>
+              <th>Invoice</th>
+              <th>Vendor</th>
+              <th>Department</th>
+              <th>Amount</th>
+              <th>Mode</th>
+              <th>Status</th>
+              <th className="text-right">Actions</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {invoices.map((inv: any) => (
+              <tr key={inv.invoice_id}>
+                <td>
+                  <Link href={`/invoices/${inv.invoice_id}`} className="text-amber-400/90 hover:text-amber-300 font-mono text-xs font-medium transition-colors">
+                    {inv.invoice_id}
+                  </Link>
+                </td>
+                <td className="text-zinc-300">{inv.vendor_id.replace('vendor-', '')}</td>
+                <td className="text-zinc-400">{inv.department}</td>
+                <td className="col-mono">${inv.total_amount.toLocaleString()}</td>
+                <td><ModeBadge mode={inv.mode} /></td>
+                <td><StatusBadge status={inv.status} /></td>
+                <td className="text-right">
+                  {inv.status === 'pending' && (
+                    <button
+                      disabled={processing === inv.invoice_id}
+                      onClick={() => process(inv.invoice_id)}
+                      className="text-xs font-medium px-3 py-1.5 rounded-md bg-amber-500/15 text-amber-400 border border-amber-500/20 hover:bg-amber-500/25 hover:border-amber-500/40 transition-all disabled:opacity-40"
+                    >
+                      {processing === inv.invoice_id ? 'Processing...' : 'Process'}
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   )
 }

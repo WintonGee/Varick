@@ -1,7 +1,9 @@
 'use client'
 import { useEffect, useState } from 'react'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
+
+function StatusBadge({ status }: { status: string }) {
+  return <span className={`status-${status} text-xs font-medium px-2.5 py-1 rounded-md inline-block`}>{status.replace(/_/g, ' ')}</span>
+}
 
 export default function ShadowPage() {
   const [invoices, setInvoices] = useState<any[]>([])
@@ -23,35 +25,50 @@ export default function ShadowPage() {
     setProcessing(false)
   }
 
+  const pendingCount = invoices.filter(i => i.status === 'pending').length
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-6 max-w-5xl">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Shadow Mode</h1>
-        <Button onClick={processAll} disabled={processing} variant="outline">
-          {processing ? 'Processing...' : 'Process All Shadow Invoices'}
-        </Button>
+        <div>
+          <h1 className="text-2xl font-semibold text-zinc-100 tracking-tight">Shadow Mode</h1>
+          <p className="text-sm text-zinc-500 mt-1">10 unlabeled invoices — proposals generated without posting</p>
+        </div>
+        {pendingCount > 0 && (
+          <button
+            onClick={processAll}
+            disabled={processing}
+            className="text-xs font-medium px-4 py-2.5 rounded-lg bg-violet-500/15 text-violet-400 border border-violet-500/25 hover:bg-violet-500/25 hover:border-violet-500/40 transition-all disabled:opacity-40"
+          >
+            {processing ? 'Processing...' : `Process All (${pendingCount})`}
+          </button>
+        )}
       </div>
-      <p className="text-sm text-gray-400">10 unlabeled invoices — proposals generated without posting. For human review.</p>
-      <table className="w-full text-sm">
-        <thead className="text-gray-400 border-b border-gray-800">
-          <tr>
-            <th className="text-left py-2">Invoice</th>
-            <th className="text-left py-2">Vendor</th>
-            <th className="text-left py-2">Amount</th>
-            <th className="text-left py-2">Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          {invoices.map((inv: any) => (
-            <tr key={inv.invoice_id} className="border-b border-gray-900 hover:bg-gray-900">
-              <td className="py-2">{inv.invoice_id}</td>
-              <td className="py-2">{inv.vendor_id}</td>
-              <td className="py-2">${inv.total_amount.toLocaleString()}</td>
-              <td className="py-2"><Badge variant="outline">{inv.status}</Badge></td>
+
+      <div className="bg-zinc-900/30 border border-zinc-800/60 rounded-xl overflow-hidden">
+        <table className="data-table">
+          <thead>
+            <tr>
+              <th>Invoice</th>
+              <th>Vendor</th>
+              <th>Department</th>
+              <th>Amount</th>
+              <th>Status</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {invoices.map((inv: any) => (
+              <tr key={inv.invoice_id}>
+                <td className="font-mono text-xs font-medium text-violet-400/80">{inv.invoice_id}</td>
+                <td className="text-zinc-300">{inv.vendor_id.replace('vendor-', '')}</td>
+                <td className="text-zinc-400">{inv.department}</td>
+                <td className="col-mono">${inv.total_amount.toLocaleString()}</td>
+                <td><StatusBadge status={inv.status} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   )
 }
