@@ -1,6 +1,15 @@
 import json
 import modal
-from common import app, model_volume, image, BASE_MODEL, ADAPTER_PATH
+
+# --- Shared config (inlined — Modal uploads single files, can't resolve sibling imports) ---
+app = modal.App("varick-ap-agent")
+model_volume = modal.Volume.from_name("varick-model-weights", create_if_missing=True)
+image = (
+    modal.Image.debian_slim(python_version="3.11")
+    .pip_install("torch>=2.1.0", "transformers>=4.40.0", "peft>=0.10.0", "bitsandbytes>=0.43.0", "accelerate>=0.29.0", "fastapi")
+)
+BASE_MODEL = "meta-llama/Meta-Llama-3-8B-Instruct"
+ADAPTER_PATH = "/model-weights/lora-adapter"
 
 @app.cls(
     gpu="A10G",
@@ -58,7 +67,7 @@ class Classifier:
             output = self.model.generate(
                 **inputs,
                 max_new_tokens=64,
-                do_sample=False,       # greedy — maximally consistent
+                do_sample=False,
                 pad_token_id=self.tokenizer.eos_token_id,
             )
 

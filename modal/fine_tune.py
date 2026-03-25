@@ -1,5 +1,14 @@
 import modal
-from common import app, model_volume, image, BASE_MODEL, ADAPTER_PATH
+
+# --- Shared config (inlined — Modal uploads single files, can't resolve sibling imports) ---
+app = modal.App("varick-ap-agent")
+model_volume = modal.Volume.from_name("varick-model-weights", create_if_missing=True)
+image = (
+    modal.Image.debian_slim(python_version="3.11")
+    .pip_install("torch>=2.1.0", "transformers>=4.40.0", "peft>=0.10.0", "bitsandbytes>=0.43.0", "accelerate>=0.29.0", "fastapi")
+)
+BASE_MODEL = "meta-llama/Meta-Llama-3-8B-Instruct"
+ADAPTER_PATH = "/model-weights/lora-adapter"
 
 @app.function(
     gpu="A10G",
@@ -37,7 +46,6 @@ def fine_tune():
     model = get_peft_model(model, lora_config)
     model.print_trainable_parameters()
 
-    # Load training data (mounted from local modal/training_data.jsonl via modal.Mount)
     data_path = Path("/training_data.jsonl")
     examples = [json.loads(l) for l in data_path.read_text().strip().splitlines()]
 
@@ -52,7 +60,6 @@ def fine_tune():
             for ex in examples:
                 inp = ex["input"]
                 out = ex["output"]
-                # Build prompt using the same Llama 3 Instruct chat template as inference.py
                 user_parts = [f"Description: {inp['description']}", f"Amount: ${inp['amount']:,.2f}"]
                 if inp.get("unit_cost"):
                     user_parts.append(f"Unit cost: ${inp['unit_cost']:,.2f}")
@@ -72,7 +79,6 @@ def fine_tune():
                 tokens = tokenizer(full_prompt, truncation=True, max_length=max_len, padding="max_length", return_tensors="pt")
                 input_ids = tokens["input_ids"].squeeze()
                 attention_mask = tokens["attention_mask"].squeeze()
-                # Mask prompt tokens in labels so loss is only on the assistant output
                 prefix_ids = tokenizer(prompt_prefix, add_special_tokens=False)["input_ids"]
                 labels = input_ids.clone()
                 labels[:len(prefix_ids)] = -100
